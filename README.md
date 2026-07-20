@@ -75,11 +75,43 @@ etc.):
 3. Configure the host to serve `index.html` for unknown paths (SPA fallback),
    since routing is handled client-side by React Router.
 
+### Deploying to GitHub Pages specifically
+
+GitHub Pages serves this site from `https://<username>.github.io/<repo-name>/`
+— a subpath, not the domain root — and has no server-side rewrite rules. Two
+things in this repo are already configured to handle that:
+
+- **`vite.config.ts`** sets `base: '/desk-pets/'` so built asset URLs
+  include that subpath. **Update this to match your actual repo name**
+  (case-sensitive) before building, or assets will 404. If you deploy
+  somewhere that serves from the root instead (Vercel, Netlify, a custom
+  domain), change it back to `base: '/'`.
+- **`src/App.tsx`** uses `HashRouter` instead of `BrowserRouter`. GitHub
+  Pages can't rewrite arbitrary paths back to `index.html`, so
+  `BrowserRouter` 404s the moment someone opens a link to `/vote` directly
+  or refreshes the page on a non-home route. `HashRouter` keeps all routing
+  after a `#` (e.g. `.../#/vote`), which the browser never sends to the
+  server, so it always resolves to `index.html` and works reliably on
+  GitHub Pages with zero extra configuration. If you deploy to a host that
+  supports SPA rewrites (Vercel, Netlify, Cloudflare Pages), you can switch
+  back to `BrowserRouter` for cleaner URLs.
+
+To publish:
+
+```bash
+npm run build
+```
+
+Then either push the contents of `dist/` to a `gh-pages` branch (e.g. via
+the `gh-pages` npm package or a GitHub Actions workflow), or point your
+Pages source at `dist/` directly if your workflow builds it in CI.
+
 > This prototype stores all data in the visitor's browser (see
 > [Data persistence](#data-persistence)). Before deploying somewhere real
 > people will use it, follow the [production security](#production-security-recommendations)
 > and [backend](#recommended-backend--file-storage-integration) guidance below
 > — otherwise every visitor will have their own private, unsynchronized copy
+
 > of the content and votes.
 
 ---
@@ -209,7 +241,7 @@ A natural next step for this codebase:
 ## Architecture
 
 ```
-desk-pet-app/
+desk-pets/
 ├── src/
 │   ├── components/
 │   │   ├── common/       # Reusable UI: Modal, RichTextEditor, PdfViewer,
